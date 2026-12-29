@@ -175,6 +175,38 @@ body:has(.scene) nav .active{background:#e4efe7;color:#124833}
 @media(max-height:620px){#object{height:264px}}
 body.expanded #object{height:auto}
 body:has(.scene) .brand svg{stroke:#f5cc83}
+
+/* Plan et tarifs */
+.terrain .crowds{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.person{animation:sway 3s ease-in-out infinite alternate;transform-origin:0px -14px;transform-box:view-box}
+.head{animation:turnHead 3.2s ease-in-out infinite alternate;animation-delay:inherit}
+@keyframes sway{0%,16%{transform:translate(-1px,0)}79%,100%{transform:translate(1px,-1px)}}
+@keyframes turnHead{0%,17%{transform:translate(.9px,.3px)}60%,100%{transform:translate(-1.2px,-.5px)}}
+.walking .crowds,.away .crowds{display:none}
+@media(prefers-reduced-motion:reduce){.person,.head{animation:none}}
+.scene .spot{border-radius:9px}
+.scene .spot:focus-visible{outline:3px solid #ffd06d}
+.planActions{position:absolute;display:flex;align-items:center;gap:7px;left:max(10px,calc(50% - var(--h)*.435 + 10px));bottom:15px}
+.planActions .visit{position:static;padding:10px 12px}
+.planActions .visit:last-child{color:#fff;background:#0c4437}
+.simNote{position:absolute;bottom:65px;left:max(10px,calc(50% - var(--h)*.435 + 10px));font-size:11px;line-height:1;color:#174033;padding:6px 9px;background:#fffdf5ed;border-radius:18px;box-shadow:0 2px 7px #1b291816;pointer-events:none}
+#street .simNote{top:61px;left:12px;bottom:auto}
+.tariffs button,.chooseTier button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:none;border-radius:0;background:transparent;text-align:left;padding:17px 0}
+.tariffs button+button,.chooseTier button+button{border-top:1px solid #dce3dc}
+.tariffs .tariff>span:first-child{margin-right:auto}
+.tariffs .tariff>span:nth-child(2){text-align:right;white-space:nowrap}
+.tariff b{font: bold 21px Georgia,serif;color:#0b4133}
+.tariff small{display:block;font-size:13px;margin:3px 0;color:#5c6e69}
+.tariff svg,.chooseTier svg{flex:none;width:16px}
+.chooseTier button>b{font:bold 20px Georgia}
+.chooseTier .pill{margin-left:auto}
+.tariffs button:hover,.chooseTier button:hover{background:#eff7f0}
+.sheetHead .standMeta{font-size:14px;color:#52665d;margin:5px 0 12px}
+.sheetHead .row h2{font-size:clamp(24px,7vw,32px)}
+@media(max-width:391px){.strip h2{font-size:18px}.strip{gap:6px;padding:6px 8px}.strip button.primary{padding:10px 8px}.strip .round{min-width:36px}}
+@media(max-width:350px){.strip h2{font-size:16px}.strip{gap:4px;padding:5px}.strip button.primary{font-size:13px;padding:9px 7px}.planActions .visit{font-size:12px;padding:9px}.tariff b{font-size:18px}}
+body.localPlan:has(.scene){--foot:0px}
+.previewLabel{border:1px solid #ffffff42;border-radius:30px;padding:7px 10px;font-size:12px;color:white}
 </style></head>
 <body class="auth" data-space="expo">
 <header></header><main><h1>Espace exposant</h1><noscript>Activez JavaScript pour continuer.</noscript></main>
@@ -16470,9 +16502,86 @@ ${_}`}var O=class extends Error{constructor({message:e,code:r,cause:s,name:n}){v
 
 </script><script>
 const $=s=>document.querySelector(s), D=$('dialog'), I=n=>'<i data-lucide="'+n+'"></i>',icons=()=>lucide.createIcons(),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),key='marcheLS4',ids=Array.from({length:18},(_,i)=>'ABC'[i/6|0]+(1+i%6)),zone=id=>({A:'Allée centrale',B:'Aile gauche',C:'Aile droite'})[id[0]],time=()=>new Date().toLocaleString('fr-FR',{timeZone:'Africa/Lubumbashi',dateStyle:'short',timeStyle:'short'})
+const vip=id=>id==='B3'||id==='C1'
+const tier=id=>vip(id)?'VIP':/^A[1-4]$/.test(id)?'Entrée':'Standard'
+const samplePrice=id=>({Standard:200,'Entrée':300,VIP:400})[tier(id)]
+const dims=id=>vip(id)?sizes.map((v,i)=>i%2?v:2*v):sizes.slice()
+const standName=id=>vip(id)?'VIP '+id:tier(id)==='Entrée'?'Entrée '+id:'Stand '+id
+const chairCount=id=>vip(id)?4:2
+const footfall=id=>vip(id)?8:({A1:6,A2:6,A3:5,A4:5,A5:3,A6:3})[id]||2
+const groupsByPrice=['Standard','Entrée','VIP']
+const garments=['#9c302b','#174854','#295782','#c58834','#592f51','#9d4935','#356b5f','#283552','#d5b899','#77313d','#354447','#985b3f']
+const trousers=['#1d2934','#3c4c61','#413a35','#283046','#32475b']
+const skinTones=['#885139','#542e21','#794634','#ab6846','#5e3b2f','#bc805f']
+function outfit(i,j){
+ const k=i*11+j*5+2
+ return {coat:garments[k%garments.length],pants:trousers[(k+j)%5],skin:skinTones[(i*5+3*j+(j%3))%6],hair:['#1d1715','#38251e','#16110f','#372522'][k%4],style:(i*3+j*2+2)%5,trim:['#f9d49d','#9e2920','#e1b36d','#c9d0c3','#142334','#184b3c','#dcba7e'][k%7],height:.92+(k*7%12)/100}
+}
+function priceList(){
+ const rows=groupsByPrice.map((key,i)=>{
+  const all=ids.filter(id=>tier(id)===key),remaining=all.filter(id=>!taken(id))
+  const rates=(remaining.length?remaining:all).map(id=>S(id).price)
+  const low=Math.min(...rates),high=Math.max(...rates),price=low===high?low+' $':low+' à '+high+' $'
+  const [w,d]=dims(all[0]),note=['A5, A6 et ailes latérales','A1 à A4, près de l’entrée','B3 et C1, face à l’allée centrale'][i]
+  const free=remaining.length
+  return '<button class="tariff" onclick="chooseTier('+i+')"><span><b>'+key+'</b><small>'+note+'</small><small>'+meters(w*d)+' m² · '+chairCount(all[0])+' chaises</small></span><span><b>'+price+'</b><small>'+(free?free+' libre'+(free>1?'s':''):'Complet')+'</small></span>'+I('chevron-right')+'</button>'
+ }).join('')
+ pop('Tarifs des stands','<div class="tariffs">'+rows+'</div><small>'+(confirmed?'':'Surfaces indicatives. ')+'Les visiteurs animés illustrent le plan. La fréquentation réelle peut varier.</small>')
+}
+function chooseTier(i){
+ const all=ids.filter(id=>tier(id)===groupsByPrice[i])
+ pop(groupsByPrice[i],'<button type=button class="clear" onclick="priceList()">'+I('arrow-left')+' Tous les tarifs</button><div class="chooseTier">'+all.map(id=>'<button onclick="D.close();backMap();pick(\''+id+'\')"><b>'+id+'</b><span>'+S(id).price+' $</span>'+pill(id)+I('chevron-right')+'</button>').join('')+'</div>')
+}
+function crowdMap(){
+ const people=ids.map((id,i)=>{
+  const [x,y]=coords[i],n=footfall(id),mirror=i%2===0?1:-1
+  const spots=vip(id)?[[-68,88],[-48,97],[-27,86],[-13,103],[9,92],[32,88],[52,102],[69,89]]
+   :i<2?[[-43,99],[-18,102],[11,101],[34,95],[54,117],[-11,123]]
+   :i<4?[[21,78],[46,78],[70,71],[73,99],[-32,78]]
+   :i<6?[[25,78],[50,78],[70,67]]
+   :[[i%2? -16:-10,87],[i%2?10:15,94]]
+  return '<g data-crowd="'+id+'">'+spots.slice(0,n).sort((a,b)=>a[1]-b[1]).map(([dx,dy],j)=>{
+   let {coat,pants,skin,hair,style,trim,height}=outfit(i,j)
+   const cap=style===0||style===3
+   return `<g transform="translate(${x+dx*(i<6?mirror:1)} ${y+dy}) scale(${height*(i>=6?.94:1.02)})">
+   <ellipse rx="12" ry="4.4" cy="-1" cx="-1" fill="#321d1975"/>
+   <path d="M-4 -16L-5 -2 M4 -16L5 -2" stroke="#231712" stroke-width="6" stroke-linecap="round"/>
+   <path d="M-4 -16L-5 -4 M4 -16L5 -4" stroke="${pants}" stroke-width="5.5"/>
+   <g class="person" style="animation-duration:${2.2+((i+j*3)%6)/3}s;animation-delay:-${(i*2+j)*.41}s">
+   <path d="M-5 -31Q-12 -30 -10 -16M5 -31Q12 -30 10 -16" fill="none" stroke="${coat}" stroke-width="5.6" stroke-linecap="round"/>
+   <path d="M-9 -15L-8 -29Q-8 -37 0 -36Q8 -37 8 -29L9 -15Q0 -11 -9 -15" fill="${coat}" stroke="#210f0838" stroke-width=".9"/>
+   <path d="M-9 -15L-8 -29Q-8 -37 0 -36Q8 -37 8 -29L9 -15Q0 -11 -9 -15" fill="url(#coatLight)"/>
+   <path d="M-7 -31Q0 -28 7 -31" stroke="${trim}" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+   ${style===1?'<path d="M-6 -28L5 -15" stroke="#a87845" stroke-width="1.8"/><rect x="1" y="-20" width="10" height="8" rx="2" fill="#9f602a"/>':''}
+   <g class="head">
+   <circle cy="-37" r="7.4" fill="${skin}"/><ellipse cy="-39" rx="7.4" ry="7.5" fill="${cap?trim:hair}"/>
+   ${cap?'<path d="M-7 -37Q0 -34 7 -37" stroke="'+trim+'" stroke-width="3.5" stroke-linecap="round" fill="none"/><circle cy="-46" r="2.8" fill="#f6e2ba"/>':style===2?'<circle cy="-44" r="5.3" fill="'+hair+'"/>':style===4?'<ellipse cy="-35" rx="8.3" ry="9" fill="'+hair+'"/>':''}
+   <ellipse cy="-39" rx="7.6" ry="7.6" fill="url(#hairLight)"/></g></g></g>`
+  }).join('')+'</g>'
+ })
+ return '<svg class="crowds" viewBox="0 191 910 1230" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="coatLight"><stop stop-color="#000" stop-opacity=".3"/><stop offset=".35" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-opacity=".38"/></linearGradient><radialGradient id="hairLight" cx=".34" cy=".23" r=".8"><stop stop-color="#fff3d9" stop-opacity=".3"/><stop offset=".57" stop-opacity="0"/><stop offset="1" stop-opacity=".29"/></radialGradient></defs>'+people.join('')+'</svg>'
+}
+// Keep the outer row aligned with the original plan while freeing the centre for both double chalets.
+function topRow(g){
+ const patches=[[0,288,0,245],[288,117,245,210],[505,117,455,210],[622,288,665,245]]
+ g.save()
+ for(const [sx,sw,x,w] of patches)g.drawImage(picture,sx,258,sw,216,x,258,w,216)
+ g.restore()
+}
+function vipPlate(g,x,y,id){
+ g.save()
+ g.beginPath();g.roundRect(x-77,y-35,154,46,12)
+ g.fillStyle='#0a372f';g.fill();g.lineWidth=2.8;g.strokeStyle='#f1ca7f';g.stroke()
+ g.font='bold 30px Georgia, serif';g.textAlign='center';g.textBaseline='middle'
+ g.fillStyle='#ffe1a6';g.fillText('VIP',x-32,y-10)
+ g.fillStyle='white';g.fillText(id,x+38,y-10)
+ g.restore()
+}
+
 const admin=document.body.dataset.space==='admin',space=admin?'admin':'expo'
 const config=window.MARCHE||{},valid=/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(config.url)&&/^sb_publishable_[A-Za-z0-9_-]+$/.test(config.publishableKey)
-const client=valid?window.supabase.createClient(config.url.replace(/\/$/,''),config.publishableKey,{auth:{storageKey:'noel-'+space+'-'+new URL(config.url).hostname,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null
+const localFile=location.protocol==='file:'
+const client=valid&&!localFile?window.supabase.createClient(config.url.replace(/\/$/,''),config.publishableKey,{auth:{storageKey:'noel-'+space+'-'+new URL(config.url).hostname,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null
 let db,u,page=0,sel='A1',zoom=1,channel=0,target=0,timer,identity,busy=false,ready=false,fetching=false,version=0,mode='login',guest=false
 const logo=`<div class="line brand"><svg width="37" height="48" viewBox="0 0 40 50" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><path d="M20 10L9 23H15L5 34H12L2 43H38L28 34H35L25 23H31Z M20 43V49"/><path d="M20 1V9M16 5H24M17 2L23 8M17 8L23 2"/></svg><div>Marché de Noël<small>${admin?'ADMINISTRATION':'LUBUMBASHI'}</small></div></div>`
 function authScreen(next='login',msg=''){
@@ -16530,6 +16639,7 @@ function profile(){
  pop(admin?'Administration':'Mon compte','<h3>'+esc(me().name)+'</h3><small>'+esc(identity)+'</small>'+(!admin?btn(I('heart')+' Mes favoris',"pop('Mes favoris',list(me().fav))"):'')+btn('Se déconnecter','logout()','primary full'))
 }
 async function boot(){
+ if(localFile&&!admin)return showPlan()
  authScreen()
  if(!client)return
  client.auth.onAuthStateChange((ev,session)=>{
@@ -16545,9 +16655,9 @@ async function boot(){
 }
 function showPlan(){
  if(client||admin)return
- guest=true;u=0;db={users:[{name:'Visiteur',fav:[],alerts:[]}],stands:Object.fromEntries(ids.map(id=>[id,{price:200,blocked:['B2','B6','A4','C3','C5'].includes(id)}]))}
+ guest=true;u=0;db={users:[{name:'Visiteur',fav:[],alerts:[]}],stands:Object.fromEntries(ids.map(id=>[id,{price:samplePrice(id),blocked:['B2','B6','A4','C3','C5'].includes(id)}]))}
  document.body.classList.remove('auth');render()
- $('nav').remove();$('header .line:last-child').innerHTML=btn('Retour','location.reload()','');$('.tools button').remove()
+ $('nav').remove();$('header .line:last-child').innerHTML='<span class="previewLabel">Plan indicatif</span>';$('.tools .square').remove();document.body.classList.add('localPlan')
 }
 const me=()=>db.users[u],S=id=>db.stands[id],own=id=>!admin&&S(id).owner===u,taken=id=>S(id).blocked||S(id).owner!=null,mine=()=>ids.filter(own),color=id=>own(id)?'#2269c3':taken(id)?'#cc4d45':'#13845c',status=id=>own(id)?'Mon stand':taken(id)?'Réservé':'Disponible',pill=id=>'<span class=pill style="--c:'+color(id)+'">'+status(id)+'</span>',btn=(txt,fn,cl='full')=>'<button type=button class="'+cl+'" onclick="'+fn+'">'+txt+'</button>',rule='<div class=rule></div>',title=(a,b)=>'<div class=row><h2>'+a+'</h2>'+b+'</div>'
 function toast(t){$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,3500)}
@@ -16555,8 +16665,8 @@ function pop(t,html){D.innerHTML='<div class="pad stack">'+title(t,btn(I('x'),'D
 function go(n){D.close();page=n;zoom=1;walking=inside=false;pos=null;panX=panY=mapDeg=0;render();scrollTo(0,0)}
 const picture=new Image()
 picture.src=window.marketImage
-const coords=[[335,1148],[574,1148],[338,980],[571,980],[339,820],[570,820],[113,381],[230,381],[348,381],[111,650],[229,650],[346,650],[562,381],[680,381],[797,381],[563,650],[680,650],[797,650]]
-function plan(){return `<div class=scene><div class=viewport><div class=terrain><canvas width=910 height=1230></canvas>${ids.map((id,i)=>{let [x,y]=coords[i];return `<button class=spot style="left:${(x-56)/9.1}%;top:${(y-268)/12.3}%" onclick="pick('${id}')" aria-label="Stand ${id} · ${status(id)}"></button>`}).join('')}</div></div><div class=legend>${['Disponible','Réservé','Mon stand'].slice(0,admin?2:3).map((l,i)=>'<span><b style="--c:'+['#13845c','#cc4d45','#2269c3'][i]+'"></b>'+l+'</span>').join('')}</div><div class=tools>${ico("locate-fixed","Recentrer","backMap()","centerMap round")}${(admin?btn(I('scan-line'),'scan()','square'):btn(I('heart'),"pop('Mes favoris',list(me().fav))",'square'))+btn(I('plus'),'scaleMap(.5)','square')+btn(I('minus'),'scaleMap(-.5)','square')}</div><button class=visit onclick="toggleWalk()">${I('footprints')}Vue piétonne</button><div id=street></div></div>`}
+const coords=[[335,1148],[574,1148],[338,980],[571,980],[339,820],[570,820],[96,381],[196,381],[351,381],[111,650],[229,650],[346,650],[560,381],[714,381],[814,381],[563,650],[680,650],[797,650]]
+function plan(){return `<div class=scene><div class=viewport><div class=terrain><canvas width=910 height=1230></canvas>${crowdMap()}${ids.map((id,i)=>{let [x,y]=coords[i],radius=vip(id)?100:i>5&&i%6<3?48:56;return `<button class=spot style="left:${(x-radius)/9.1}%;width:${radius*2/9.1}%;top:${(y-268)/12.3}%" onclick="pick('${id}')" aria-label="Stand ${id} · ${tier(id)} · ${S(id).price} $ · ${status(id)}" aria-pressed="${id===sel}"></button>`}).join('')}</div></div><div class=legend>${['Disponible','Réservé','Mon stand'].slice(0,admin?2:3).map((l,i)=>'<span><b style="--c:'+['#13845c','#cc4d45','#2269c3'][i]+'"></b>'+l+'</span>').join('')}</div><div class=tools>${ico("locate-fixed","Recentrer","backMap()","centerMap round")}${(admin?btn(I('scan-line'),'scan()','square'):btn(I('heart'),"pop('Mes favoris',list(me().fav))",'square'))+btn(I('plus'),'scaleMap(.5)','square')+btn(I('minus'),'scaleMap(-.5)','square')}</div><span class="simNote">Visiteurs simulés</span><div class="planActions"><button class=visit onclick="toggleWalk()">${I('footprints')}Vue piétonne</button><button class="visit rates" onclick="priceList()">${I('tag')}Tarifs</button></div><div id=street></div></div>`}
 function paint(){
 let c=$('.terrain canvas');if(!c)return
 if(!picture.naturalWidth){picture.onload=paint;return}
@@ -16564,12 +16674,13 @@ let g=c.getContext('2d');g.translate(0,-191)
 g.drawImage(picture,0,0)
 g.save();g.translate(0,520);g.scale(1,-1);g.drawImage(picture,0,260,910,40,0,260,910,72);g.restore()
 g.save();g.translate(910,0);g.scale(-1,1);g.drawImage(picture,0,1220,117,201,0,1220,117,201);g.restore()
+topRow(g)
 ids.forEach((id,i)=>{
-let [x,y]=coords[i],w=i<2?65:57,h=i<2?88:78
+let [x,y]=coords[i],w=vip(id)?97:i>5&&i%6<3?47:i<2?65:57,h=i<2?88:78
 let region=g.getImageData(x-w,y-h-191,w*2,h+28),d=region.data
 for(let j=0;j<d.length;j+=4){
 let r=d[j],v=d[j+1],b=d[j+2],dy=Math.floor(j/4/(2*w))-h,dx=Math.abs(j/4%(2*w)-w)
-if(dy>10+dx*.38||dy< -h+dx*.33-3)continue
+const k=dx*57/w;if(dy>10+k*.38||dy< -h+k*.33-3)continue
 let red=r>v*1.24&&r>b*1.13&&b>v*.62,green=v>r*1.17&&v>=b*.91&&b>r*.94
 if(!red&&!green)continue
 let l=red?r*.75:v
@@ -16578,25 +16689,26 @@ else if(taken(id)&&green){d[j]=l*1.34;d[j+1]=l*.42;d[j+2]=l*.4}
 else if(!taken(id)&&red){d[j]=l*.24;d[j+1]=l;d[j+2]=l*.78}
 }
 g.putImageData(region,x-w,y-h-191)
+if(vip(id))vipPlate(g,x,y,id)
 if(id===sel||i===0){g.save();g.beginPath();g.moveTo(x-w,y-h+21);g.lineTo(x,y-h-3);g.lineTo(x+w,y-h+21);g.lineTo(x+w,y+h-4);g.lineTo(x-w,y+h-4);g.closePath();g.lineJoin='round';g.shadowColor='#ff9c00';g.shadowBlur=id===sel?13:0;g.strokeStyle=id===sel?'#ffb32d':'#dfd5c9';g.lineWidth=10;g.stroke();if(id===sel){g.strokeStyle='#fff8d2';g.lineWidth=4;g.stroke()}g.restore()}
 })
 g.resetTransform()
 }
-function pick(id){let changed=sel!==id;sel=id;$('aside').innerHTML=details();paint();icons();walker?.draw();if(changed){inside=false;mountSheet()}}
-function list(ids){return ids.map(id=>btn('<span>Stand '+id+'<small>'+zone(id)+' · '+S(id).price+' $</small></span>'+pill(id)+I('chevron-right'),"sel='"+id+"';go(0)")).join('')||'<p>Aucun stand pour le moment.</p>'}
+function pick(id){let changed=sel!==id;sel=id;document.querySelectorAll('.spot').forEach((b,i)=>b.setAttribute('aria-pressed',ids[i]===id));$('aside').innerHTML=details();paint();icons();walker?.draw();if(changed){inside=false;mountSheet()}}
+function list(ids){return ids.map(id=>btn('<span>Stand '+id+'<small>'+tier(id)+' · '+S(id).price+' $</small></span>'+pill(id)+I('chevron-right'),"sel='"+id+"';go(0)")).join('')||'<p>Aucun stand pour le moment.</p>'}
 function manageStand(){let s=S(sel);pop('Stand '+sel,s.owner!=null?account(sel):btn(s.blocked?'Rendre disponible':'Marquer comme réservé','D.close();blockStand()','primary full')+btn('Modifier le tarif','pricing()'))}
 function details(){
 let id=sel,s=S(id),active=me().fav.includes(id)
-if(guest)return '<div class=strip><div><h2>Stand '+id+'</h2><small>Plan indicatif</small></div><b class=price>'+s.price+' $</b>'+btn('Retour','location.reload()','primary')+'</div>'
+if(guest)return `<div class=strip><div><h2>${standName(id)}</h2><small style="color:${color(id)}">${status(id)}</small></div><b class=price>${s.price} $</b><button class="primary" onclick="inspectStand()">${I('box')}Voir en 3D</button></div>`
 let action=admin?btn('Gérer','manageStand()','primary'):own(id)?btn(due(s)?'Solde':'Reçu',due(s)?'pay(sel)':'receipt(sel)','primary'):taken(id)?'':mine().length>=2?btn('Mes stands','go(1)',''):btn('Réserver','pay(sel)','primary')
-return `<div class=strip><div aria-live="polite" onclick="inspectStand()"><h2>Stand ${id}</h2><small style="color:${color(id)}">${status(id)}</small></div><button class=more onclick="inspectStand()" aria-label="Voir la fiche 3D">${I('box')}3D</button><b class=price>${s.price} $</b>${admin?'':`<button aria-label="Favori" aria-pressed="${active}" class="round ${active?'heart':''}" onclick="fav()">${I('heart')}</button>`}${action}</div>`
+return `<div class=strip><div aria-live="polite" onclick="inspectStand()"><h2>${standName(id)}</h2><small style="color:${color(id)}">${status(id)}</small></div><button class=more onclick="inspectStand()" aria-label="Voir la fiche 3D">${I('box')}3D</button><b class=price>${s.price} $</b>${admin?'':`<button aria-label="Favori" aria-pressed="${active}" class="round ${active?'heart':''}" onclick="fav()">${I('heart')}</button>`}${action}</div>`
 }
 const paid=s=>s.pay.reduce((a,b)=>a+b.sum,0),due=s=>s.price-paid(s)
 function account(id){let s=S(id);return `<div class="stack top"><b>${esc(db.users[s.owner].name)}</b><div class=row>Versé · ${paid(s)} $ <b>Solde · ${due(s)} $</b></div>${s.until&&due(s)?'<small>Échéance · '+s.until.split('-').reverse().join('/')+'</small>':''}${due(s)?admin?btn('Fixer une échéance',`deadline('${id}')`)+btn('Envoyer un rappel',`remind('${id}')`):btn('Régler le solde',`pay('${id}')`,'primary full'):''}${btn(I('qr-code')+' Reçu et code QR',`receipt('${id}')`)}</div>`}
-function pay(id){let s=S(id),sum=own(id)?due(s):s.price;pop('Stand '+id,`<p>${zone(id)} · ${sum} $ à régler</p><form class=stack onsubmit="event.preventDefault();confirmPay('${id}',this)"><label>Montant<select name=amount><option value="${sum}">${own(id)?'Solde':'Paiement intégral'} · ${sum} $</option>${own(id)?'':'<option value="'+sum/2+'">Première tranche · '+sum/2+' $</option>'}</select></label><label>Mobile Money<select name=op><option>Orange Money</option><option>Airtel Money</option><option>M-Pesa</option></select></label><label>Numéro de téléphone<input type=tel name=phone placeholder="08X XXX XXXX" required pattern="(\\+?243|0)[0-9]{9}" oninput="this.value=this.value.replace(/ /g,'')" title="10 chiffres avec le zéro ou +243 et 9 chiffres"></label><small>Paiement simulé, aucun débit réel. Le numéro reste sur cet écran.</small><button class=primary>Continuer ${I('arrow-right')}</button></form>`)}
+function pay(id){let s=S(id),sum=own(id)?due(s):s.price;pop('Stand '+id,`<p>${tier(id)} · ${zone(id)} · ${sum} $ à régler</p><form class=stack onsubmit="event.preventDefault();confirmPay('${id}',this)"><label>Montant<select name=amount><option value="${sum}">${own(id)?'Solde':'Paiement intégral'} · ${sum} $</option>${own(id)?'':'<option value="'+sum/2+'">Première tranche · '+sum/2+' $</option>'}</select></label><label>Mobile Money<select name=op><option>Orange Money</option><option>Airtel Money</option><option>M-Pesa</option></select></label><label>Numéro de téléphone<input type=tel name=phone placeholder="08X XXX XXXX" required pattern="(\\+?243|0)[0-9]{9}" oninput="this.value=this.value.replace(/ /g,'')" title="10 chiffres avec le zéro ou +243 et 9 chiffres"></label><small>Paiement simulé, aucun débit réel. Le numéro reste sur cet écran.</small><button class=primary>Continuer ${I('arrow-right')}</button></form>`)}
 function confirmPay(id,f){let a=+f.amount.value,op=f.op.value,s=S(id),left=(own(id)?due(s):s.price)-a;pop('Confirmer le paiement',`<h3>Stand ${id} · ${op}</h3><p>${esc(f.phone.value)}</p><div class=row>À payer maintenant <b class=price>${a} $</b></div><div class=row>Solde après paiement <b>${left} $</b></div><p class=bubble>Simulation sans débit. Aucun code PIN requis.</p>${btn('Valider le paiement',`finish('${id}',${a},'${op}',${s.price},${own(id)})`,'primary full')+btn('Retour',`pay('${id}')`)}`)}
-function receipt(id){let s=S(id),q=qrcode(0,'M');q.addData(s.code);q.make();pop('Reçu de réservation',`<div class=center><h3>Stand ${id} · ${zone(id)}</h3><p>${esc(db.users[s.owner].name)}</p>${q.createImgTag(6,24,'Code de réservation')}<small>${s.code}</small></div>${s.pay.map(p=>'<div class=row>'+p.op+' · '+p.date+'<b>'+p.sum+' $</b></div>').join('')}<b>Solde restant · ${due(s)} $</b><small>Simulation · Aucun débit réel</small>${btn('Imprimer / PDF','window.print()','primary full')+btn('Fermer','D.close()')}`)}
-function pricing(){pop('Tarification',`<form class=stack onsubmit="event.preventDefault();setPrice(this)"><select name=area><option value=one>Stand ${sel}</option><option value=zone>${zone(sel)}</option><option value=all>Toutes les allées</option></select><label>Prix en dollars<input name=amount type=number required min=1 max=99999 value=${S(sel).price}></label><small>Les réservations avec versement conservent leur tarif.</small><button class=primary>Enregistrer</button></form>`)}
+function receipt(id){let s=S(id),q=qrcode(0,'M');q.addData(s.code);q.make();pop('Reçu de réservation',`<div class=center><h3>Stand ${id} · ${tier(id)} · ${zone(id)}</h3><p>${esc(db.users[s.owner].name)}</p>${q.createImgTag(6,24,'Code de réservation')}<small>${s.code}</small></div>${s.pay.map(p=>'<div class=row>'+p.op+' · '+p.date+'<b>'+p.sum+' $</b></div>').join('')}<b>Solde restant · ${due(s)} $</b><small>Simulation · Aucun débit réel</small>${btn('Imprimer / PDF','window.print()','primary full')+btn('Fermer','D.close()')}`)}
+function pricing(){pop('Tarification',`<form class=stack onsubmit="event.preventDefault();setPrice(this)"><select name=area><option value=one>Stand ${sel}</option><option value=tier>Catégorie ${tier(sel)} (${ids.filter(k=>tier(k)===tier(sel)).length} stands)</option><option value=zone>${zone(sel)}</option><option value=all>Toutes les allées</option></select><label>Prix en dollars<input name=amount type=number required min=1 max=99999 value=${S(sel).price}></label><small>Les réservations avec versement conservent leur tarif.</small><button class=primary>Enregistrer</button></form>`)}
 function messages(){let who=admin?target:u;return `<section class="narrow box pad stack"><div class=row>${['Annonces','Messages privés'].map((t,i)=>btn(t,'channel='+i+';render()',channel===i?'primary full':'full')).join('')}</div>
 ${channel&&admin&&target<0?'<p>Aucun exposant inscrit.</p>':channel&&admin?'<select aria-label="Exposant" onchange="target=+this.value;render()">'+db.users.map((v,i)=>v.admin?"":'<option value='+i+' '+(target===i?'selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select>':''}
 <p>${channel&&admin&&target<0?'':channel?'Conversation privée avec '+(admin?esc(db.users[who].name):'l’organisation'):'Communications de l’organisation à tous les exposants'}</p>
@@ -16610,13 +16722,13 @@ async function check(code){try{await refresh()}catch{return pop('Contrôle impos
 function render(){cleanup3D();let tabs=['Plan','Mes stands','Messages','Fermeture'];if(admin)tabs[1]='Réservations';let a=admin?db:me();$('header').innerHTML=`<div class=bar><div class="line brand"><svg width="37" height="48" viewBox="0 0 40 50" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"><path d="M20 10L9 23H15L5 34H12L2 43H38L28 34H35L25 23H31Z M20 43V49"/><path d="M20 1V9M16 5H24M17 2L23 8M17 8L23 2"/></svg><div>Marché de Noël<small>${admin?'ADMINISTRATION':'LUBUMBASHI'}</small></div></div><nav>${tabs.map((t,i)=>btn(I(['map','store','message-circle','camera'][i])+t,'go('+i+')',i===page?'active':'')).join('')}</nav><div class=line>${btn(I('bell')+((a.alerts?.length||0)>(a.read||0)?'<i class=dot></i>':''),'alerts()','')+btn(admin?I('shield'):I('user-round'),'profile()','avatar')}</div></div>`;
 $('header .avatar').setAttribute('aria-label','Mon compte');$('header .line:last-child button').setAttribute('aria-label','Notifications')
 $('main').innerHTML=`<div class="row intro"><div>${admin?'<small>ADMINISTRATION</small>':''}<h1>${page?tabs[page]:'Plan des stands'}</h1>${page?'':'<p>'+(admin?'Gérez les tarifs et les disponibilités.':'Sélectionnez un emplacement pour réserver votre stand.')+'</p>'}</div>${admin?btn(I('scan-line')+' Scanner','scan()',''):page?'':btn(I('heart')+' Favoris'+(me().fav.length?' ('+me().fav.length+')':''),"pop('Mes favoris',list(me().fav))",'')}</div>`+(page===0?'<div class=layout>'+plan()+'<section id=sheet></section><aside class=box>'+details()+'</aside></div>':page===1?reservations():page===2?messages():photos());icons();paint();if(page===0)hookMap();if(page===3)loadPhotos()}
-function reservations(){let arr=admin?ids.filter(i=>S(i).owner!=null):mine();return (admin?'<p>'+arr.length+' réservation(s) · '+arr.reduce((v,i)=>v+paid(S(i)),0)+' $ versés · '+arr.reduce((v,i)=>v+due(S(i)),0)+' $ restants</p>':'')+'<div class=grid>'+(arr.map(id=>'<section class="box pad">'+title('Stand '+id,'<b>'+S(id).price+' $</b>')+'<p>'+zone(id)+'</p>'+account(id)+'</section>').join('')||'<div class="box pad stack"><p>Aucune réservation enregistrée.</p>'+btn('Voir le plan','go(0)')+'</div>')+'</div>'}
+function reservations(){let arr=admin?ids.filter(i=>S(i).owner!=null):mine();return (admin?'<p>'+arr.length+' réservation(s) · '+arr.reduce((v,i)=>v+paid(S(i)),0)+' $ versés · '+arr.reduce((v,i)=>v+due(S(i)),0)+' $ restants</p>':'')+'<div class=grid>'+(arr.map(id=>'<section class="box pad">'+title('Stand '+id,'<b>'+S(id).price+' $</b>')+'<p>'+tier(id)+' · '+zone(id)+'</p>'+account(id)+'</section>').join('')||'<div class="box pad stack"><p>Aucune réservation enregistrée.</p>'+btn('Voir le plan','go(0)')+'</div>')+'</div>'}
 const dateFR=s=>new Date(s).toLocaleString('fr-FR',{timeZone:'Africa/Lubumbashi',dateStyle:'short',timeStyle:'short'})
 async function refresh(action='read',payload={}){
  const revision=++version
- const {data:r,error}=await client.rpc('marche_api',{action,payload:{...payload,space}})
+ const {data:r,error}=action==='price'&&payload.area==='tier'?await client.rpc('marche_prix_groupe',{emplacement:payload.stand,montant:payload.price}):await client.rpc('marche_api',{action,payload:{...payload,space}})
  if(revision!==version)return false
- if(error){if(error.message==='Espace non autorisé'||error.code==='PGRST301')clearSession();throw error}
+ if(error){if(error.code==='PGRST202'&&admin&&payload.area==='tier')throw Error('Installez 04-tarifs.sql pour modifier un groupe.');if(error.message==='Espace non autorisé'||error.code==='PGRST301')clearSession();throw error}
  if(!r||r.admin!==admin)throw Error('Accès refusé')
  let prev=db?.users[target]?.id
  let users=r.users.filter(v=>!v.admin||v.id===r.me)
@@ -16641,7 +16753,7 @@ async function commit(action,payload={},done=()=>{D.close();render()}){
  catch(e){
  if(!ready)return
  D.close()
- let known=['Stand déjà réservé','Accès refusé','Tarif modifié','Deux stands maximum','Solde déjà réglé','Une réservation existe','Exposant introuvable']
+ let known=['Installez 04-tarifs.sql pour modifier un groupe.','Stand déjà réservé','Accès refusé','Tarif modifié','Deux stands maximum','Solde déjà réglé','Une réservation existe','Exposant introuvable']
  toast(known.includes(e.message)?e.message:'Enregistrement impossible. Vérifiez la connexion.')
  try{if(await refresh())render()}catch{}
  }finally{busy=false}
@@ -16703,15 +16815,15 @@ const meters=(n,f=0)=>n.toLocaleString('fr-FR',{minimumFractionDigits:f,maximumF
 const green='#0a513e'
 const ico=(n,t,fn,cl='round')=>`<button class="${cl}" type=button onclick="${fn}" aria-label="${t}" title="${t}">${I(n)}</button>`
 function sheet(){
- const [w,d,a,b,c,h]=sizes
+ const [w,d,a,b,c,h]=dims(sel)
  return `<div class=sheetHead><button class="clear back" onclick="backMap()">${I('arrow-left')}Retour au plan</button>
- <div class=row><h2>Stand ${sel}</h2>${pill(sel)}</div></div>
+ <div class=row><h2>Stand ${sel}</h2>${pill(sel)}</div><div class="standMeta">${tier(sel)} · ${S(sel).price} $ · 1 table et ${chairCount(sel)} chaises</div></div>
  <div id=exhibit><div id=object></div>${ico('maximize','Agrandir','expandView()','round expand')}<div class=spin>${I('rotate-3d')}360°</div>
  <div class=switch>${['Façade','Intérieur'].map((v,i)=>btn(v,'chooseView('+i+')',i===+inside?'on':'')).join('')}</div></div>
  <div class=figures>${[['Largeur',w],['Profondeur',d],['Surface',w*d]].map(([t,v],i)=>'<div>'+t+'<b>'+meters(v)+' m'+(i==2?'²':'')+'</b></div>').join('')}</div>
  <div class=row><h3>Bandeaux personnalisables</h3>${admin?ico('pencil','Modifier les dimensions','editSpecs()'):''}</div>
  <div class=specs><div class=row>Enseigne<b>${meters(a,2)} × ${meters(b,2)} m</b></div><div class=row>Devant de table<b>${meters(c,2)} × ${meters(h,2)} m</b></div></div>
- <small>${confirmed?'Dimensions confirmées par l’organisation':'Dimensions indicatives'} · 1 table et 2 chaises</small>`
+ <small>${confirmed?'Dimensions confirmées par l’organisation':'Dimensions indicatives'}</small>`
 }
 async function getSpecs(){
  if(guest||!client||checked)return
@@ -16725,7 +16837,7 @@ async function getSpecs(){
 function editSpecs(){
  if(!admin)return
  if(!hasSpecs){checked=false;getSpecs();return pop('Dimensions','<p>Pour enregistrer les dimensions communes, installez le script 03-dimensions.sql dans Supabase et rechargez la page.</p>')}
- pop('Dimensions des stands',`<form class=stack onsubmit="event.preventDefault();saveSpecs(this)"><p>Mesures communes aux 18 stands, en mètres.</p>
+ pop('Dimensions des stands',`<form class=stack onsubmit="event.preventDefault();saveSpecs(this)"><p>Mesures en mètres pour les stands standard et d’entrée. Pour les VIP, les largeurs du stand et des deux bandeaux sont doublées.</p>
  ${['Stand','Enseigne','Devant de table'].map((title,i)=>'<b>'+title+'</b><div class=line>'+['Largeur',i?'Hauteur':'Profondeur'].map((t,j)=>'<label style="width:50%">'+t+'<input name=sz required type=number step=.01 min="'+[2.4,1.8,1,.15,1.2,.2][2*i+j]+'" max="'+[5,5,5,.65,4.8,.85][2*i+j]+'" value="'+sizes[i*2+j]+'"></label>').join('')+'</div>').join('')}
  <label class=line><input style="width:auto" type=checkbox name=confirmed ${confirmed?'checked':''}>Mesures confirmées</label><small role=status></small><button class=primary>Enregistrer</button></form>`)
 }
@@ -16761,7 +16873,7 @@ function initRenderer(el,street){
  all.forEach(m=>m.dispose());sun.shadow.dispose();r.dispose();r.forceContextLoss();r.domElement.remove()}}
 }
 function buildKit(street){
- const T=THREE,[w,d,ew,eh,tw,th]=sizes,materials=new Map()
+ const T=THREE,materials=new Map()
  function ink(key,draw,f=1024,h=256,unlit=false){
  if(materials.has(key))return materials.get(key)
  const c=document.createElement('canvas');c.width=f;c.height=h
@@ -16780,7 +16892,7 @@ function buildKit(street){
  g.fillStyle='#5f361955';g.fillRect(0,0,W,3);g.fillStyle='#ffe1aa77';g.fillRect(0,H-2,W,2)
  },768,80)}
  function print(text,bg,fg,ratio){
- return ink(text+bg,(g,W,H)=>{
+ return ink(text+bg+ratio,(g,W,H)=>{
  g.fillStyle=bg;g.fillRect(0,0,W,H)
  if(!street){for(let i=0;i<30000;i++){g.fillStyle=i%2?'#ffffff0d':'#3110000d';g.fillRect(rnd()*W,rnd()*H,1.5,1.5)}}
  g.strokeStyle='#c79e5c';g.lineWidth=3;g.strokeRect(5,5,W-10,H-10)
@@ -16788,6 +16900,8 @@ function buildKit(street){
  g.font='bold '+Math.min(H*.64,W/(text.length*.59))+'px Georgia,serif';g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.fillText(text,W*.5,H*.51,W*.89)
  },street?512:1024,Math.round((street?512:1024)/ratio),true)}
  function chalet(id,cut){
+ const [w,d,ew,eh,tw,th]=dims(id),count=chairCount(id)
+ const seats=Array.from({length:count},(_,k)=>(k-(count-1)/2)*Math.min(1.08,tw/count))
  let G=new T.Group(),batches=new Map(),H=2.26,R=.76,roof=color(id)
  function add(geo,m,x,y,z,rx=0,ry=0,rz=0){geo.rotateX(rx);geo.rotateZ(rz);geo.rotateY(ry);geo.translate(x,y,z);m=mat(m);if(!batches.has(m))batches.set(m,[]);batches.get(m).push(geo)}
  function box(x,y,z,a,b,c,m,rx=0,ry=0,rz=0){add(new T.BoxGeometry(a,b,c),m,x,y,z,rx,ry,rz)}
@@ -16822,8 +16936,8 @@ function buildKit(street){
  for(let s of [-1,1])box(x,H+h/2,s*(depth-.05),h,w/n,.084,wood(j%4),0,0,Math.PI/2)
  }
  box(0,H,depth-.01,w,.125,.16,wood(4))
- box(0,H+.30,depth+.023,.62,.35,.06,'#bc8d41')
- fabric(id,0,H+.30,depth+.055,.58,.32,roof,'#fff7df')
+ box(0,H+.30,depth+.023,vip(id)?1.47:.62,.35,.06,'#bc8d41')
+ fabric(vip(id)?'VIP '+id:id,0,H+.30,depth+.055,vip(id)?1.43:.58,.32,roof,'#fff7df')
  box(0,H-.075-eh/2,depth+.015,ew,eh,.028,'#ddc7a6')
  fabric('Votre enseigne',0,H-.075-eh/2,depth+.032,ew,eh,'#f6ead1','#0b4238')
  }
@@ -16836,10 +16950,10 @@ function buildKit(street){
  const shade=ink('shadow',(g,W,H)=>{let grad=g.createRadialGradient(W/2,H/2,0,W/2,H/2,W/2);grad.addColorStop(0,'#301907b5');grad.addColorStop(.65,'#28150065');grad.addColorStop(1,'#35190200');g.fillStyle=grad;g.fillRect(0,0,W,H)},128,128,true)
  shade.transparent=true;shade.depthWrite=false
  add(new T.PlaneGeometry(tw*1.42,.98),shade,0,.088,tz-.03,-Math.PI/2)
- for(let sign of [-1,1])add(new T.PlaneGeometry(.82,.82),shade,sign*Math.min(.54,tw*.265),.087,tz-.705,-Math.PI/2)
+ for(let x of seats)add(new T.PlaneGeometry(.82,.82),shade,x,.087,tz-.705,-Math.PI/2)
  }
- for(let s of [-1,1]){
- let x=s*Math.min(.54,tw*.265),z=tz-.705
+ for(let x of seats){
+ let z=tz-.705
  for(let i of [-1,1]){
  let a=x+i*.209
  box(a,.617,z-.06,.047,1.15,.055,wood(6),-.39)
@@ -16873,7 +16987,7 @@ function detail3D(){
  if(viewer||!$('#object'))return
  let v=initRenderer($('#object'),false);if(!v)return
  viewer=v
- const T=THREE,kit=buildKit(false),[w,d]=sizes
+ const T=THREE,kit=buildKit(false),[w,d]=dims(sel)
  let yaw=inside?-.58:-.18,pitch=inside?.94:.39,mag=inside?1:.92
  let house=kit.chalet(sel,false),open=kit.chalet(sel,true)
  v.sc.add(house,open)
@@ -16920,11 +17034,14 @@ function moveMap(){
  $('.centerMap').hidden=zoom===1&&Math.abs(mapDeg)<.005
 }
 function scaleMap(n){zoom=clamp(zoom+n,1,3.5);moveMap()}
-let sheetWatch
+let sheetWatch,crowdWatch
 function hookMap(){
- sheetWatch?.disconnect()
+ crowdWatch?.disconnect();sheetWatch?.disconnect()
  if(page!==0)return
  getSpecs();mountSheet()
+ const scene=$('.scene')
+ crowdWatch=new IntersectionObserver(([e])=>scene.classList.toggle('away',!e.isIntersecting))
+ crowdWatch.observe(scene)
  sheetWatch=new IntersectionObserver(entries=>{if(entries[0].isIntersecting)detail3D()},{rootMargin:"0px 0px -190px 0px"})
  sheetWatch.observe($('#sheet'))
  const view=$('.viewport')
@@ -16952,10 +17069,138 @@ function toggleWalk(on=true){
  if(on)startWalk();else $('#street').innerHTML=''
 }
 let pos=null
+// Shared geometry keeps the crowd light enough for a phone. Parts are in local stand coordinates.
+function populateStreet(v,groups,kit){
+ const T=THREE, axes=new T.Vector3(0,1,0), neutral=new T.MeshStandardMaterial({roughness:.94})
+ const bodyShape=new T.CylinderGeometry(.89,1,1,10)
+ const primitives={round:new T.SphereGeometry(1,10,8),tube:new T.CylinderGeometry(1,1,1,10),
+  jacket:bodyShape,bag:new T.BoxGeometry(1,1,1),shadow:new T.PlaneGeometry(1,1)}
+ const contact=kit.ink('shoes-shadow',(g,W,H)=>{
+  let s=g.createRadialGradient(W/2,H/2,0,W/2,H/2,W*.5)
+  s.addColorStop(0,'#2b180db5');s.addColorStop(.43,'#37251965');s.addColorStop(1,'#2b190e00')
+  g.fillStyle=s;g.fillRect(0,0,W,H)
+ },64,64,true);contact.transparent=true;contact.depthWrite=false
+ const parts={},crowd=[],temp=new T.Object3D(),M=new T.Matrix4(),col=new T.Color()
+ let visitor
+ function add(kind,level,c,x,y,z,a,b,d,rx=0,ry=0,rz=0){
+  temp.position.set(x,y,z);temp.scale.set(a,b,d);temp.rotation.set(rx,ry,rz)
+  temp.updateMatrix()
+  ;(parts[kind]??=[]).push({p:visitor,level,c,m:temp.matrix.clone()})
+ }
+ function oval(level,c,...args){add('round',level,c,...args)}
+ function limb(level,c,a,b,r){
+  let start=new T.Vector3(...a),end=new T.Vector3(...b),vec=end.clone().sub(start)
+  temp.scale.set(r,vec.length(),r);temp.quaternion.setFromUnitVectors(axes,vec.normalize())
+  temp.position.copy(start.add(end).multiplyScalar(.5));temp.updateMatrix()
+  ;(parts.tube??=[]).push({p:visitor,level,c,m:temp.matrix.clone()})
+ }
+ ids.forEach((id,i)=>{
+  const stand=groups[id],[width,depth]=dims(id)
+  stand.updateMatrix()
+  const n=footfall(id),front=vip(id)?6:n>3?3:n
+  for(let j=0;j<n;j++){
+   const {coat,pants,skin,hair,style,trim,height}=outfit(i,j)
+   const k=i*11+j*7,index=j<front?j:j-front,count=j<front?front:n-front
+   const separation=Math.min(.86,(width-.48)/count)
+   const x=(index-(count-1)/2)*separation+(j<front?0:(i%2?-.21:.21))+.064*Math.cos(k)
+   const z=depth/2+(j<front?.48:1.20)+.075*Math.sin(k)
+   const root=new T.Object3D()
+   root.position.set(x,0,z);root.rotation.y=.21*Math.sin(k*1.83)+x*.098
+   root.scale.setScalar(height);root.updateMatrix()
+   const base=stand.matrix.clone().multiply(root.matrix)
+   visitor={base,body:base.clone(),head:base.clone(),phase:k*.76}
+   crowd.push(visitor)
+   add('shadow','base','#fff',0,.028,.035,1.02,.68,1,-Math.PI/2)
+   const cap=style===0||style===3
+   // Stable stance, two arms, a coat, a collar and a separate head.
+   for(const s of [-1,1]){
+    const foot=s*.115,shift=s*.033*Math.sin(k)
+    oval('base','#2e2420',foot,.062,shift-.039,.083,.065,.16,0,-s*.095)
+    limb('base',pants,[foot,.09,shift],[s*.093,.84,0],.077)
+    const elbow=[s*.242,1.045,.018],hand=[s*.245,.816,-.052]
+    if((s>0&&k%3===0)||(s<0&&k%4===0)){hand[1]=1.08;hand[2]=-.224}
+    limb('body',coat,[s*.174,1.32,0],elbow,.077)
+    oval('body',coat,...elbow,.077,.08,.077)
+    limb('body',coat,elbow,hand,.066)
+    oval('body',skin,hand[0],hand[1]-.027,hand[2]-.018,.055,.079,.052)
+   }
+   oval('body',coat,0,1.288,0,.254,.13,.155)
+   add('jacket','body',coat,0,1.031,0,.229,style===4?.7:.55,.151)
+   oval('body',skin,0,1.415,0,.088,.13,.086)
+   oval('body',trim,0,1.387,.012,.153,.056,.142)
+   if(style===1||style===3){
+    limb('body','#714329',[-.146,1.36,.105],[.19,.85,.142],.019)
+    add('bag','body','#965b32',.149,.864,.167,.248,.196,.074,0,.2,-.1)
+    add('bag','body','#be8046',.149,.92,.18,.255,.076,.081,0,.2,-.1)
+   }else if(style===0){
+    add('bag','body',trim,-.096,1.217,.155,.068,.31,.02,-.04,0,-.085)
+   }
+   oval('head',skin,0,1.557,-.008,.12,.155,.124)
+   oval('head',skin,0,1.547,-.128,.024,.029,.023)
+   for(let side of [-1,1]){
+    oval('head',skin,side*.119,1.55,0,.021,.036,.019)
+    oval('head',hair,side*.049,1.57,-.121,.009,.011,.007)
+   }
+   oval('head',hair,0,1.611,.027,.127,cap?.092:.138,.118)
+   if(cap){
+    oval('head',trim,0,1.667,.01,.143,.136,.147)
+    add('tube','head',trim,0,1.622,0,.151,.068,.158,.07)
+    oval('head','#f1e6cc',0,1.804,.03,.05,.05,.05)
+   }else if(style===2){
+    oval('head',hair,0,1.736,.073,.081,.082,.082)
+   }else if(style===4){
+    oval('head',hair,0,1.555,.076,.153,.184,.115)
+    for(let a of [-1,1])oval('head',hair,a*.112,1.438,.081,.05,.158,.064,.1)
+   }else{
+    for(let a=0;a<6;a++)oval('head',hair,.083*Math.cos(a*1.05),1.682,.013+.092*Math.sin(a*1.05),.071,.072,.067)
+   }
+  }
+ })
+ const batches=Object.entries(parts).map(([kind,list])=>{
+  const mesh=new T.InstancedMesh(primitives[kind],kind==='shadow'?contact:neutral,list.length)
+  mesh.frustumCulled=false
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  list.forEach(({c,p,level,m},k)=>{
+   mesh.setColorAt(k,col.set(c))
+   mesh.setMatrixAt(k,M.multiplyMatrices(p[level],m))
+  })
+  v.sc.add(mesh)
+  return {mesh,list}
+ })
+ let stamp=0
+ function update(){
+  const now=performance.now()
+  if(!motion()||now-stamp<64)return
+  stamp=now
+  for(const p of crowd){
+   const t=now*.001+p.phase
+   p.body.copy(p.base).multiply(M.makeTranslation(0,.82,0))
+    .multiply(M.makeRotationZ(.034*Math.sin(t*1.34)))
+    .multiply(M.makeRotationY(.112*Math.sin(t*.92)))
+    .multiply(M.makeTranslation(0,-.82+.005*Math.sin(t*2.3),0))
+   p.head.copy(p.body).multiply(M.makeTranslation(0,1.48,0))
+    .multiply(M.makeRotationY(.235*Math.sin(t*1.56)))
+    .multiply(M.makeRotationX(.06*Math.cos(t*2)))
+    .multiply(M.makeTranslation(0,-1.48,0))
+  }
+  for(const {mesh,list} of batches){
+   if(list.every(q=>q.level==='base'))continue
+   list.forEach(({p,level,m},i)=>{if(level!=='base')mesh.setMatrixAt(i,M.multiplyMatrices(p[level],m))})
+   mesh.instanceMatrix.needsUpdate=true
+  }
+ }
+ const timer=setInterval(()=>{
+  if(!document.hidden&&!D.open&&!big&&motion()&&$('.scene:not(.away)'))v.draw()
+ },95)
+ const destroy=v.destroy
+ v.destroy=()=>{clearInterval(timer);for(const b of batches)b.mesh.dispose();destroy()}
+ return update
+}
+
 function startWalk(){
  walker?.destroy();walker=null
  let el=$('#street');if(!el)return
- el.innerHTML=`<div id=streetView></div><button class=exitWalk onclick="toggleWalk(false)">${I('map')}Vue d’ensemble</button><span id=road></span><div class=walkpad>${['left','down','up','right'].map((f,i)=>ico('arrow-'+f,['Gauche','Reculer','Avancer','Droite'][i],'walker?.step('+i+')')).join('')}</div>`
+ el.innerHTML=`<div id=streetView></div><button class=exitWalk onclick="toggleWalk(false)">${I('map')}Vue d’ensemble</button><span class="simNote">Visiteurs simulés</span><span id=road></span><div class=walkpad>${['left','down','up','right'].map((f,i)=>ico('arrow-'+f,['Gauche','Reculer','Avancer','Droite'][i],'walker?.step('+i+')')).join('')}</div>`
  icons()
  let v=initRenderer($('#streetView'),true);if(!v)return
  walker=v
@@ -16977,15 +17222,13 @@ function startWalk(){
  let id=ids[i],house=kit.chalet(id,false),sign=i%2===0?-1:1
  if(i<6){house.position.set(offset*sign,0,zAt(3-Math.floor(i/2)));house.rotation.y=-sign*Math.PI/2}
  else{let side=i<12?-1:1,far=i%6<3
- house.position.set(xAt(side*(side===-1?3-i%3:i%3+1)),0,far?-offset:offset);house.rotation.y=far?0:Math.PI}
- let shadow=plane(w+.28,d+.28,0x886e52);shadow.position.y=.014;house.add(shadow)
+ const rank=side===-1?3-i%3:i%3+1
+ const across=rank===1?w+.325:2.5*w+.975+(rank-2)*spacing
+ house.position.set(far?side*across:xAt(side*rank),0,far?-offset:offset);house.rotation.y=far?0:Math.PI}
+ let shadow=plane(dims(id)[0]+.28,d+.28,0x886e52);shadow.position.y=.014;house.add(shadow)
  house.userData.pad=shadow;groups[id]=house;v.sc.add(house)
  }
- const direction=kit.ink('direction',(g,W,H)=>{
- g.fillStyle='#104839';g.fillRect(0,0,W,H);g.strokeStyle='#f4d49f';g.strokeRect(6,6,W-12,H-12)
- g.font='bold 47px Arial';g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText('←  Allée B      Allée C  →',W/2,H/2)},640,100,true)
- let sign=new T.Mesh(new T.PlaneGeometry(3.7,.58),direction);sign.position.set(0,1.68,-aisle);v.sc.add(sign)
- for(let sx of [-1,1]){let p=new T.Mesh(new T.BoxGeometry(.1,2,.1),kit.mat('#915826'));p.position.set(sx*1.60,1,-aisle-.07);v.sc.add(p)}
+ const idle=populateStreet(v,groups,kit)
  for(let k of [-1,1]){
  let line=plane(.06,zAt(4)+1,0xe6cd9b);line.position.set(k*(aisle-.25),.01,(zAt(4)+1)/2+aisle);v.sc.add(line)
  let edge=plane(xAt(3)*2+spacing,.06,0xe6cd9b);edge.position.set(0,.01,-aisle+.25);v.sc.add(edge)
@@ -17003,7 +17246,7 @@ function startWalk(){
  let cam=v.cam
  cam.fov=fov;cam.updateProjectionMatrix();cam.position.set(x,1.53,z)
  cam.rotation.order='YXZ';cam.rotation.set(tilt,-angle,0,'YXZ')
- marker.position.copy(groups[sel].position);marker.rotation.copy(groups[sel].rotation)
+ idle();marker.scale.x=vip(sel)?(2*w+.25)/(w+.25):1;marker.position.copy(groups[sel].position);marker.rotation.copy(groups[sel].rotation)
  })
  function step(i){
  if(locked)return
@@ -17046,7 +17289,7 @@ window.addEventListener('keydown',e=>{
  if(walker&&i>=0){e.preventDefault();walker.step(i)}
 })
 function cleanup3D(){
- sheetWatch?.disconnect();viewer?.destroy();walker?.destroy();walker=viewer=null;big=false;document.body.classList.remove('expanded')
+ crowdWatch?.disconnect();sheetWatch?.disconnect();viewer?.destroy();walker?.destroy();walker=viewer=null;big=false;document.body.classList.remove('expanded')
 }
 
 boot()
